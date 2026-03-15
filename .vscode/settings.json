@@ -1,0 +1,6 @@
+{
+    "evenBetterToml.schema.associations": {
+        "maven-rs\\.toml$": ".vscode/maven-rs.schema.json"
+    },
+    "comment": "Generate the schema file with: cargo run -- --dump-schema > .vscode/maven-rs.schema.json"
+}

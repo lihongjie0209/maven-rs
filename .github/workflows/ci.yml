@@ -1,0 +1,46 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# CI — 编译 + 单元测试
+#
+# 触发时机：
+#   - 每次 push（任意分支，v* tag 由 release.yml 处理）
+#   - Pull Request → master / main
+# ─────────────────────────────────────────────────────────────────────────────
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+    tags-ignore: ["v*"]
+  pull_request:
+    branches: [master, main]
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  test:
+    name: Build & Test
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo registry & build
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git
+            target
+          key: linux-x86_64-cargo-${{ hashFiles('Cargo.lock') }}
+          restore-keys: linux-x86_64-cargo-
+
+      - name: Build
+        run: cargo build --locked
+
+      - name: Test
+        run: cargo test --locked

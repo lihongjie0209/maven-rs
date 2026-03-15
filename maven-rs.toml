@@ -1,0 +1,118 @@
+# maven-rs — example configuration
+# Copy this file and adjust paths / ports as needed.
+#
+# JSON Schema for autocompletion in VSCode (Even Better TOML extension):
+#   cargo run -- --dump-schema > .vscode/maven-rs.schema.json
+
+listen = "0.0.0.0:18080"
+
+# Log a WARN for any request that takes longer than this many milliseconds.
+# Set to 0 to disable slow-request warnings (default: 5000).
+slow_request_threshold_ms = 5000
+
+# ══════════════════════════════════════════════════════════════════════════════
+# Storage backend
+#
+# Define ONE global [storage] to apply the same backend to all repositories,
+# or omit it and add a [repositories.storage] block per repository instead.
+#
+# Switching between backends is a one-line change here.
+# ══════════════════════════════════════════════════════════════════════════════
+
+# ── Option A: Local filesystem (default) ──────────────────────────────────────
+# Each repository is stored under <root>/<repo-name>/ automatically.
+[storage]
+type = "fs"
+root = "./data"
+
+# ── Option B: S3-compatible (MinIO, AWS S3, Cloudflare R2, …) ─────────────────
+# Uncomment the block below and comment out Option A to switch to S3.
+# Credentials can also be provided via environment variables:
+#   AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, AWS_REGION
+#
+# [storage]
+# type       = "s3"
+# bucket     = "my-maven"
+# region     = "us-east-1"
+# endpoint   = "http://localhost:9000"   # MinIO / R2 / etc.
+# access_key = "minioadmin"
+# secret_key = "minioadmin"
+
+# ══════════════════════════════════════════════════════════════════════════════
+# Repositories
+#
+# These use the global [storage] above (no per-repo storage block needed).
+# Add [repositories.storage] to any entry to override only that repository.
+# ══════════════════════════════════════════════════════════════════════════════
+
+[[repositories]]
+name = "releases"
+type = "release"
+# Optional: reject uploads that would exceed this size (bytes).
+# max_size_bytes = 10_737_418_240   # 10 GiB
+
+[[repositories]]
+name = "snapshots"
+type = "snapshot"
+# Keep at most 5 timestamped builds per SNAPSHOT coordinate.  0 = unlimited.
+keep_snapshots = 5
+# Also delete builds older than 30 days regardless of count.  0 = disabled.
+keep_days = 30
+# Optional: reject uploads that would exceed this size (bytes).
+# max_size_bytes = 53_687_091_200   # 50 GiB
+
+# ── Per-repository override example ───────────────────────────────────────────
+# [[repositories]]
+# name = "s3-releases"
+# type = "release"
+#
+# [repositories.storage]          # overrides global [storage] for this repo only
+# type       = "s3"
+# bucket     = "special-bucket"
+# region     = "us-east-1"
+# access_key = "minioadmin"
+# secret_key = "minioadmin"
+
+# ══════════════════════════════════════════════════════════════════════════════
+# Snapshot cleanup
+#
+# How often (seconds) the server scans snapshot repositories and removes builds
+# beyond each repo's keep_snapshots limit.  0 = disabled.
+# ══════════════════════════════════════════════════════════════════════════════
+
+cleanup_interval_secs = 3600   # 1 hour
+
+# ══════════════════════════════════════════════════════════════════════════════
+# Authentication
+#
+# When the [auth] section is present with at least one [[auth.users]] entry,
+# all requests are authenticated.  Omit this entire section for an open server
+# (backward-compatible default).
+#
+# Supported credential schemes
+#   • HTTP Basic Auth:  Authorization: Basic base64(username:password)
+#   • Bearer token:     Authorization: Bearer <token>
+#
+# can_read  defaults to ["*"] (all repositories).
+# can_write defaults to []   (read-only unless explicitly listed).
+# ══════════════════════════════════════════════════════════════════════════════
+
+# [auth]
+#
+# [[auth.users]]
+# name     = "admin"
+# password = "changeme"
+# can_read  = ["*"]
+# can_write = ["*"]
+#
+# [[auth.users]]
+# name     = "ci"
+# token    = "ci-deploy-token-change-me"
+# can_read  = ["*"]
+# can_write = ["snapshots"]
+#
+# [[auth.users]]
+# name     = "readonly"
+# token    = "read-only-token"
+# can_read  = ["*"]
+# can_write = []
